@@ -24,7 +24,12 @@ import { Menu } from "@/components/ui/menu"
 import { Operations, OperationForm } from "@/features/operations/Operations"
 import { DayForm } from "@/features/calendar/DayForm"
 import { Goals, GoalForm } from "@/features/goals/Goals"
-import { QuickSettings, confirmClearPlan, Settings as SettingsPage } from "@/features/settings/Settings"
+import {
+  Daily,
+  QuickSettings,
+  confirmClearPlan,
+  Settings as SettingsPage,
+} from "@/features/settings/Settings"
 import { Transfer, Recovery } from "@/features/transfer/Transfer"
 import mark from "./mark.svg"
 
@@ -54,14 +59,17 @@ function Header() {
           <img src={mark} alt="" width="37" height="37" />
           Финплан
         </Link>
-        <nav aria-label="Разделы">
-          {nav.map(({ path, name, icon: Icon }) => (
-            <NavLink to={path} key={path} end>
-              <Icon size={18} />
-              {name}
-            </NavLink>
-          ))}
-        </nav>
+        <div className="header-main">
+          <nav aria-label="Разделы">
+            {nav.map(({ path, name, icon: Icon }) => (
+              <NavLink to={path} key={path} end>
+                <Icon size={18} />
+                {name}
+              </NavLink>
+            ))}
+          </nav>
+          <Daily inline />
+        </div>
         <div className="tools">
           <IconButton label={dark ? "Светлая тема" : "Тёмная тема"} onClick={switchTheme}>
             {dark ? <Sun /> : <Moon />}

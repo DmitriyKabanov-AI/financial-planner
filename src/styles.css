@@ -757,3 +757,127 @@ input[type="range"] {
     display: none;
   }
 }
+
+.header-main {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.header-rates {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: clamp(330px, 28vw, 410px);
+  border-left: 1px solid var(--border);
+  padding-left: 22px;
+  gap: 22px;
+}
+.header-rate {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.header-rate .field {
+  position: relative;
+  grid-template-columns: 1fr minmax(70px, 48%);
+  align-items: center;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.header-rate .field::after {
+  content: "₽";
+  position: absolute;
+  right: 9px;
+  pointer-events: none;
+}
+.header-rate .field-input {
+  appearance: textfield;
+  padding: 0 23px 0 5px;
+  height: 29px;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 580;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.header-rate input::-webkit-inner-spin-button,
+.header-rate input::-webkit-outer-spin-button {
+  appearance: none;
+}
+.header-rate input[type="range"] {
+  margin: 0;
+}
+@media (min-width: 941px) {
+  .content-grid.settings-grid {
+    align-items: stretch;
+  }
+  .settings-grid > .card > form {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .settings-grid > .card > form > div:last-child {
+    margin-top: auto;
+  }
+}
+@media (max-width: 1240px) {
+  .header,
+  .header-main {
+    gap: 12px;
+  }
+  .header-rates {
+    gap: 14px;
+    padding-left: 14px;
+  }
+  .header nav a {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 1040px) {
+  .header {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 12px 8px;
+    row-gap: 8px;
+  }
+  .header-main {
+    display: contents;
+  }
+  .header-rates {
+    order: 1;
+    flex: 0 0 100%;
+    border-left: none;
+    padding-left: 0;
+    gap: 20px;
+  }
+  .header-rate {
+    grid-template-columns: 150px 1fr;
+    align-items: center;
+    gap: 12px;
+  }
+}
+@media (max-width: 820px) {
+  .header nav a {
+    padding-inline: 0;
+  }
+}
+@media (max-width: 700px) {
+  .header-rate {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .header-rates {
+    gap: 14px;
+  }
+  .header-rate .field-input {
+    height: 32px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 380px) {
+  .header-rate .field {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .header-rate .field-input {
+    font-size: 14px;
+  }
+}

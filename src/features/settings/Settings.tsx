@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { ChevronDown, FileJson, FileSpreadsheet, Trash2, Upload } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/display"
@@ -80,33 +80,71 @@ function Period({ plan }: { plan: Plan }) {
     </div>
   )
 }
-function Daily({ plan }: { plan: Plan }) {
+export function Daily({ inline = false }: { inline?: boolean }) {
   return (
-    <div className="form-pair">
-      <Rate name="weekdayDaily" label="Будни, ₽ в день" current={plan.weekdayDaily} />
-      <Rate name="weekendDaily" label="Выходные, ₽ в день" current={plan.weekendDaily} />
+    <div
+      className={inline ? "form-pair header-rates" : "form-pair"}
+      role="group"
+      aria-label="Ежедневные траты"
+    >
+      <Rate name="weekdayDaily" label="Будни" inline={inline} />
+      <Rate name="weekendDaily" label="Выходные" inline={inline} />
     </div>
   )
 }
-function Rate({ name, label, current }: { name: string; label: string; current: number }) {
+
+function Rate({
+  name,
+  label,
+  inline,
+}: {
+  name: "weekdayDaily" | "weekendDaily"
+  label: string
+  inline: boolean
+}) {
+  const current = usePlan((s) => s.plan[name])
   const [value, setValue] = useState(String(current))
+  const fullLabel = label + ", ₽ в день"
+  useEffect(() => setValue(String(current)), [current])
+
+  function commit(input: HTMLInputElement) {
+    if (!inline || (input.type === "range" && input.value !== value)) return
+    const plan = usePlan.getState().plan
+    const amount = input.valueAsNumber
+    if (!input.validity.valid || !Number.isFinite(amount) || amount === plan[name]) {
+      setValue(String(plan[name]))
+      return
+    }
+    if (!savePlan({ ...plan, [name]: amount }, "Ежедневные траты сохранены")) {
+      setValue(String(plan[name]))
+    }
+  }
+
   return (
-    <div className="grid gap-3">
+    <div className={inline ? "header-rate" : "grid gap-3"}>
       <MoneyField
         step={1}
-        label={label}
+        label={inline ? label : fullLabel}
+        aria-label={fullLabel}
+        title={fullLabel}
         name={name}
         value={value}
         onChange={(e) => setValue(e.target.value)}
+        onBlur={(e) => commit(e.currentTarget)}
+        onKeyDown={(e) => {
+          if (inline && e.key === "Enter") e.currentTarget.blur()
+        }}
       />
       <input
         type="range"
         min={0}
         step={100}
         max={10000}
-        aria-label={"Ползунок · " + label}
+        aria-label={"Ползунок · " + fullLabel}
         value={value || 0}
         onChange={(e) => setValue(e.target.value)}
+        onPointerUp={(e) => commit(e.currentTarget)}
+        onKeyUp={(e) => commit(e.currentTarget)}
       />
     </div>
   )
@@ -134,7 +172,7 @@ export function QuickSettings({ daily }: { daily: boolean }) {
   return (
     <Dialog title={daily ? "Ежедневные траты" : "Период планирования"} onClose={() => openModal(null)}>
       <form className="form" onSubmit={submit}>
-        {daily ? <Daily plan={plan} /> : <Period plan={plan} />}
+        {daily ? <Daily /> : <Period plan={plan} />}
         <Actions submit="Применить" />
       </form>
     </Dialog>
@@ -144,14 +182,12 @@ export function QuickSettings({ daily }: { daily: boolean }) {
 export function Settings() {
   const p = usePlan((s) => s.plan)
   return (
-    <div className="content-grid">
+    <div className="content-grid settings-grid">
       <Card>
         <form
           className="form"
           onSubmit={submit}
-          key={[p.startDate, p.endDate, p.weekdayDaily, p.weekendDaily, p.cashStart, p.creditStart].join(
-            "/",
-          )}
+          key={[p.startDate, p.endDate, p.cashStart, p.creditStart].join("/")}
         >
           <h2>Параметры плана</h2>
           <Period plan={p} />
@@ -171,7 +207,6 @@ export function Settings() {
           </div>
           <hr />
           <h2>Ежедневные траты</h2>
-          <Daily plan={p} />
           <p className="muted">
             Для отдельного дня сумму можно изменить в календаре. Ноль отменит ежедневную трату только на
             этот день.
