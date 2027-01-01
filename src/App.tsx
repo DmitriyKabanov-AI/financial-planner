@@ -2,15 +2,11 @@ import { lazy, Suspense, useLayoutEffect } from "react"
 import { AnimatePresence, motion } from "framer-motion"
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom"
 import {
-  ArrowDownUp,
   ArrowLeftRight,
   CalendarDays,
   ChevronDown,
   Database,
-  Download,
-  FileJson,
   FilePlus2,
-  FileSpreadsheet,
   LayoutGrid,
   Moon,
   Plus,
@@ -20,7 +16,6 @@ import {
   Target,
 } from "lucide-react"
 import { rangeLabel } from "@/core/dates"
-import { asCSV, asJSON, download } from "@/core/transfer"
 import { newOperation, openModal, usePlan } from "@/store"
 import { Button, IconButton } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
@@ -29,7 +24,7 @@ import { Menu } from "@/components/ui/menu"
 import { Operations, OperationForm } from "@/features/operations/Operations"
 import { DayForm } from "@/features/calendar/DayForm"
 import { Goals, GoalForm } from "@/features/goals/Goals"
-import { QuickSettings, replacePlan, Settings as SettingsPage } from "@/features/settings/Settings"
+import { QuickSettings, confirmClearPlan, Settings as SettingsPage } from "@/features/settings/Settings"
 import { Transfer, Recovery } from "@/features/transfer/Transfer"
 import mark from "./mark.svg"
 
@@ -68,29 +63,6 @@ function Header() {
           ))}
         </nav>
         <div className="tools">
-          <Menu
-            trigger={
-              <Button variant="ghost" size="sm" className="data-btn" aria-label="Экспорт и импорт">
-                <Download size={18} />
-                <span>Данные</span>
-                <ChevronDown size={14} />
-              </Button>
-            }
-            items={[
-              { label: "Экспорт и импорт", icon: ArrowDownUp, action: () => navigate("/transfer") },
-              {
-                label: "Скачать JSON",
-                icon: FileJson,
-                action: () => download(asJSON(usePlan.getState().plan), "json"),
-              },
-              {
-                label: "Скачать CSV",
-                icon: FileSpreadsheet,
-                action: () => download(asCSV(usePlan.getState().forecast.rows), "csv"),
-              },
-            ]}
-          />
-          <span className="divider" />
           <IconButton label={dark ? "Светлая тема" : "Тёмная тема"} onClick={switchTheme}>
             {dark ? <Sun /> : <Moon />}
           </IconButton>
@@ -125,7 +97,7 @@ function Title({ title }: { title: string }) {
               </Button>
             }
             items={[
-              { label: "Начать с чистого плана", icon: FilePlus2, action: () => replacePlan("empty") },
+              { label: "Начать с чистого плана", icon: FilePlus2, action: confirmClearPlan },
               { label: "Импортировать JSON", icon: Database, action: () => navigate("/transfer") },
             ]}
           />

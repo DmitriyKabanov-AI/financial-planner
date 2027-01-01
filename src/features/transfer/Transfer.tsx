@@ -21,9 +21,8 @@ export function Recovery() {
     </div>
   )
 }
-export function Transfer() {
+export function ImportFields({ onImported }: { onImported?: () => void }) {
   const plan = usePlan((s) => s.plan)
-  const rows = usePlan((s) => s.forecast.rows)
   const [file, setFile] = useState<File>()
   const [text, setText] = useState("")
   const [error, setError] = useState("")
@@ -45,7 +44,10 @@ export function Transfer() {
           ".",
         action: "Импортировать",
         onConfirm: () => {
-          if (savePlan(data, "Данные импортированы", true)) setText("")
+          if (savePlan(data, "Данные импортированы", true)) {
+            setText("")
+            onImported?.()
+          }
         },
       })
     } catch (err) {
@@ -54,6 +56,57 @@ export function Transfer() {
       notify(message, true)
     }
   }
+  return (
+    <>
+      <p className="muted">
+        Подходит и файл из старой версии «Финплана». Проверим формат до сохранения.
+      </p>
+      <label className="field">
+        <span>Файл с данными</span>
+        <input
+          type="file"
+          accept=".json,application/json"
+          className="file-field"
+          onChange={(e) => {
+            setFile(e.currentTarget.files?.[0])
+            setError("")
+          }}
+        />
+      </label>
+      <Button disabled={!file} onClick={() => file && load(file)}>
+        <Upload size={17} />
+        Импорт из файла
+      </Button>
+      <hr />
+      <label className="field">
+        <span>Или вставьте JSON</span>
+        <textarea
+          aria-label="Или вставьте JSON"
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value)
+            setError("")
+          }}
+          className="field-input"
+          rows={5}
+          placeholder='{ "startDate": … }'
+        />
+      </label>
+      <Button variant="outline" disabled={!text.trim()} onClick={() => load(text)}>
+        Импорт из текста
+      </Button>
+      {error && (
+        <p role="alert" className="negative">
+          {error}
+        </p>
+      )}
+    </>
+  )
+}
+
+export function Transfer() {
+  const plan = usePlan((s) => s.plan)
+  const rows = usePlan((s) => s.forecast.rows)
   return (
     <div className="content-grid transfer">
       <Card className="form">
@@ -79,48 +132,7 @@ export function Transfer() {
       </Card>
       <Card className="form">
         <h2>Импорт JSON</h2>
-        <p className="muted">
-          Подходит и файл из старой версии «Финплана». Проверим формат до сохранения.
-        </p>
-        <label className="field">
-          <span>Файл с данными</span>
-          <input
-            type="file"
-            accept=".json,application/json"
-            className="file-field"
-            onChange={(e) => {
-              setFile(e.currentTarget.files?.[0])
-              setError("")
-            }}
-          />
-        </label>
-        <Button disabled={!file} onClick={() => file && load(file)}>
-          <Upload size={17} />
-          Импорт из файла
-        </Button>
-        <hr />
-        <label className="field">
-          <span>Или вставьте JSON</span>
-          <textarea
-            aria-label="Или вставьте JSON"
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value)
-              setError("")
-            }}
-            className="field-input"
-            rows={5}
-            placeholder='{ "startDate": … }'
-          />
-        </label>
-        <Button variant="outline" disabled={!text.trim()} onClick={() => load(text)}>
-          Импорт из текста
-        </Button>
-        {error && (
-          <p role="alert" className="negative">
-            {error}
-          </p>
-        )}
+        <ImportFields />
       </Card>
     </div>
   )

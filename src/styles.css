@@ -195,18 +195,9 @@ nav a.active {
 .tools {
   gap: 4px;
 }
-.tools .divider {
-  height: 22px;
-  border-right: 1px solid var(--border);
-  margin: 0 6px;
-}
-.tools .btn:not(.data-btn) svg {
+.tools .btn svg {
   width: 20px;
   height: 20px;
-}
-.tools .data-btn {
-  font-size: 14px;
-  padding-inline: 9px;
 }
 main.shell {
   position: relative;
@@ -566,10 +557,6 @@ input[type="range"] {
   .header {
     gap: 12px;
   }
-  .tools .data-btn > span,
-  .tools .data-btn svg:last-child {
-    display: none;
-  }
   .brand {
     font-size: 21px;
   }
@@ -584,9 +571,6 @@ input[type="range"] {
   }
   .tools {
     gap: 0;
-  }
-  .tools .divider {
-    margin: 0 2px;
   }
   nav a {
     padding: 8px;

@@ -126,7 +126,7 @@ export function OperationForm({
   const [dom, setDom] = useState(String(item?.dayOfMonth ?? 1))
   const cats = Array.from(
     new Set([...categories[kind], ...(kind === initial && item?.category ? [item.category] : [])]),
-  )
+  ).sort((a, b) => a.localeCompare(b, "ru"))
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const fd = new FormData(e.currentTarget)

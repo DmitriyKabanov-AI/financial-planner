@@ -1,31 +1,68 @@
 import { useState } from "react"
-import { Link } from "react-router-dom"
-import { ArrowRight, Database, RefreshCw, RotateCcw, Trash2 } from "lucide-react"
+import { ChevronDown, FileJson, FileSpreadsheet, Trash2, Upload } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/display"
 import { Actions, Field, MoneyField } from "@/components/ui/fields"
 import { Dialog } from "@/components/ui/dialog"
 import { emptyPlan, type Plan } from "@/core/model"
-import { demoPlan, legacySample } from "@/core/demo"
-import { openModal, resetOverrides, savePlan, usePlan } from "@/store"
+import { asCSV, asJSON, download } from "@/core/transfer"
+import { ImportFields } from "@/features/transfer/Transfer"
+import { openModal, savePlan, usePlan } from "@/store"
 
-export function replacePlan(kind: "empty" | "demo" | "original") {
-  const year = new Date().getFullYear()
-  const clear = kind === "empty"
+export function confirmClearPlan() {
   openModal({
     type: "confirm",
-    title: clear ? "Начать с чистого плана?" : "Загрузить демо-данные?",
+    title: "Начать с чистого плана?",
     description:
-      "Сохранённые операции, цели и настройки будут заменены. Если хотите их оставить, сначала экспортируйте JSON.",
-    action: clear ? "Очистить данные" : "Загрузить",
-    onConfirm: () => {
-      savePlan(
-        clear ? emptyPlan(year) : kind === "demo" ? demoPlan(year) : legacySample(),
-        clear ? "Создан чистый план" : "Демо-данные загружены",
-        true,
-      )
-    },
+      "Операции, цели и правки дней будут удалены, а настройки сброшены. Если хотите сохранить план, сначала экспортируйте JSON.",
+    action: "Очистить данные",
+    onConfirm: () => savePlan(emptyPlan(new Date().getFullYear()), "Создан чистый план", true),
   })
+}
+
+function PlanData() {
+  const plan = usePlan((s) => s.plan)
+  const rows = usePlan((s) => s.forecast.rows)
+  const [importing, setImporting] = useState(false)
+  return (
+    <Card className="form">
+      <h2>Данные плана</h2>
+      <p className="muted">
+        План хранится только в этом браузере. Для резервной копии используйте JSON, для работы с
+        календарём в таблицах — CSV.
+      </p>
+      <Button
+        variant="outline"
+        aria-expanded={importing}
+        aria-controls="plan-import"
+        onClick={() => setImporting(!importing)}
+      >
+        <Upload size={17} />
+        Импорт JSON
+        <ChevronDown size={16} className={importing ? "rotate-180" : ""} />
+      </Button>
+      <div id="plan-import" hidden={!importing}>
+        {importing && (
+          <div className="form">
+            <ImportFields onImported={() => setImporting(false)} />
+          </div>
+        )}
+      </div>
+      <Button variant="outline" onClick={() => download(asJSON(plan), "json")}>
+        <FileJson size={17} />
+        Экспорт JSON
+      </Button>
+      <Button variant="outline" onClick={() => download(asCSV(rows), "csv")}>
+        <FileSpreadsheet size={17} />
+        Экспорт CSV
+      </Button>
+      <hr />
+      <Button variant="remove" onClick={confirmClearPlan}>
+        <Trash2 size={16} />
+        Удалить все данные
+      </Button>
+    </Card>
+  )
 }
 
 function Period({ plan }: { plan: Plan }) {
@@ -144,43 +181,7 @@ export function Settings() {
           </div>
         </form>
       </Card>
-      <div className="grid content-start gap-5">
-        <Card className="form">
-          <h2>Данные плана</h2>
-          <Link to="/transfer" className="sub-link">
-            <Database size={17} />
-            Экспорт и импорт <ArrowRight size={16} />
-          </Link>
-          <p className="muted">
-            План хранится только в этом браузере. Для переноса или резервной копии скачайте JSON.
-          </p>
-          <Button variant="outline" onClick={() => savePlan(p, "План пересчитан")}>
-            <RefreshCw size={17} />
-            Пересчитать
-          </Button>
-          <Button variant="outline" onClick={() => replacePlan("demo")}>
-            Загрузить демо-данные
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => replacePlan("original")}>
-            Пример из HTML за 2026 год
-          </Button>
-        </Card>
-        <Card className="form">
-          <h2>Сброс данных</h2>
-          <Button
-            variant="outline"
-            disabled={!Object.keys(p.dayOverrides).length}
-            onClick={resetOverrides}
-          >
-            <RotateCcw size={16} />
-            Сбросить правки дней
-          </Button>
-          <Button variant="remove" onClick={() => replacePlan("empty")}>
-            <Trash2 size={16} />
-            Очистить все данные
-          </Button>
-        </Card>
-      </div>
+      <PlanData />
     </div>
   )
 }
