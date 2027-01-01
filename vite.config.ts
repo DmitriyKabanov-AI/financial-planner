@@ -6,6 +6,8 @@ import tailwindcss from "@tailwindcss/vite"
 export default defineConfig({
   base: "./",
   plugins: [react(), tailwindcss()],
+  // Tailwind 4 обрабатывает CSS через Vite. Не загружаем PostCSS из родительских папок.
+  css: { postcss: { plugins: [] } },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   build: {
     rollupOptions: {
