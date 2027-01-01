@@ -55,6 +55,30 @@ const purple = "var(--purple)"
 const balanceColor = (cash: number) => (cash < 0 ? red : green)
 const zeroBalance = (day: Day) => (day.cash === 0 ? 0 : null)
 
+function debtChart(rows: Day[], creditStart: number) {
+  if (creditStart !== 0) {
+    return {
+      start: Math.max(0, creditStart),
+      days: rows.map((day) => (day.creditDebt < 0 ? { ...day, creditDebt: 0 } : day)),
+    }
+  }
+
+  // На конец дня долг равен сумме платежей, которые ещё предстоят.
+  // Обходим все даты до группировки, включая платежи между точками графика.
+  const days = rows.slice()
+  let due = 0
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const day = rows[i]
+    days[i] = { ...day, creditDebt: due }
+    for (const event of day.events) {
+      if (event.type !== "expense" || event.recur !== "monthly") continue
+      const category = event.category?.trim().toLowerCase()
+      if (category === "кредит" || category === "долг") due += event.amount
+    }
+  }
+  return { start: due, days }
+}
+
 function BalanceGradients({ id }: { id: string }) {
   const plot = usePlotArea()
   const zero = useYAxisScale()?.(0)
@@ -90,7 +114,9 @@ export function ForecastGraph({
 }) {
   const [credit, setCredit] = useState(false)
   const [group, setGroup] = useState<Group>(calendar || rows.length < 45 ? "day" : "week")
-  const data = useMemo(() => groupDays(rows, group), [rows, group])
+  const creditStart = usePlan((s) => s.plan.creditStart)
+  const debt = useMemo(() => (credit ? debtChart(rows, creditStart) : null), [credit, rows, creditStart])
+  const data = useMemo(() => groupDays(debt?.days ?? rows, group), [debt, rows, group])
   const key = credit ? "creditDebt" : "cash"
   const id = "gradient" + useId().replaceAll(":", "") + group + key
   const mixed = !credit && data.some((d) => d.cash < 0) && data.some((d) => d.cash >= 0)
@@ -171,11 +197,7 @@ export function ForecastGraph({
                     return active && d ? (
                       <div className="tooltip">
                         <small>{shortDate(d.date, true)}</small>
-                        <strong>
-                          {credit
-                            ? (d.creditDebt < 0 ? "Остаток " : "Долг ") + rub(Math.abs(d.creditDebt))
-                            : rub(d.cash)}
-                        </strong>
+                        <strong>{credit ? "Долг " + rub(d.creditDebt) : rub(d.cash)}</strong>
                       </div>
                     ) : null
                   }}
@@ -229,7 +251,9 @@ export function ForecastGraph({
       {children && (
         <div className="graph-footer-stack">
           <div className="graph-footer" style={{ visibility: credit ? "visible" : "hidden" }}>
-            <span>Выше нуля — долг, ниже — остаток</span>
+            <span>
+              Долг на начало периода <b>{rub(debt?.start ?? 0)}</b>
+            </span>
           </div>
           <div className="graph-footer" style={{ visibility: credit ? "hidden" : "visible" }}>
             {children}
