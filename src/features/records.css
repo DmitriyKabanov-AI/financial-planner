@@ -1,0 +1,88 @@
+.record,
+.record-body,
+.goal {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.record,
+.goal {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.record:last-child,
+.goal:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.record-body,
+.goal {
+  text-align: left;
+  min-width: 0;
+  flex: 1;
+}
+.record-body > strong {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.record-body:hover strong:first-child,
+.goal:hover strong {
+  color: var(--primary);
+}
+.goals .card-heading {
+  flex-wrap: wrap;
+}
+.goal {
+  gap: 12px;
+  width: 100%;
+}
+.goal .tile {
+  width: 38px;
+  height: 38px;
+}
+.goal .muted {
+  font-size: 12px;
+}
+.progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: 8px;
+  background: var(--accent);
+  margin: 9px 0 7px;
+  overflow: hidden;
+}
+.progress span {
+  height: 100%;
+  border-radius: inherit;
+  display: block;
+}
+@media (max-width: 680px) {
+  .record {
+    gap: 6px;
+    align-items: flex-start;
+  }
+  .record-body {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 6px 10px;
+  }
+  .record-body > strong {
+    grid-column: 2;
+    margin: 0;
+  }
+  .record-body .tile {
+    width: 34px;
+    height: 34px;
+  }
+  .record-body .tile svg {
+    width: 19px;
+  }
+  .record .muted {
+    font-size: 12px;
+  }
+  .goal .muted {
+    font-size: 11px;
+  }
+}

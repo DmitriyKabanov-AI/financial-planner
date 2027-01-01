@@ -1,13 +1,12 @@
-# Игнорировать всё, что выше текущей папки
-/*/*
-/*/*/*
-/*/*/*/*
-/*/*/*/*/*
-/*/*/*/*/*/*
-
-# Но разрешить файлы внутри finance
-!/*
-!/*/*
-!/*/*/*
-!/*/*/*/*
-!/*/*/*/*/*
+node_modules/
+dist/
+coverage/
+*.local
+.env*
+*.log
+.vite/
+.idea/
+.DS_Store
+*.tsbuildinfo
+playwright-report/
+test-results/
