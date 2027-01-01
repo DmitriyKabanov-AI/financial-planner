@@ -92,7 +92,7 @@ function Metrics() {
     ["Доходы", f.income, "за период", ArrowDownLeft, "green", "income"],
     ["Расходы", f.expense, "за период", ArrowUpRight, "coral", "expense"],
     [
-      f.debt < 0 ? "Переплата" : "Долг по кредиту",
+      f.debt < 0 ? "Остаток" : "Долг по кредиту",
       Math.abs(f.debt),
       f.debt === 0 ? "погашен" : "на конец периода",
       CreditCard,

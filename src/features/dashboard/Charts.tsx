@@ -8,6 +8,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Dot,
   Pie,
   PieChart,
   ReferenceDot,
@@ -16,6 +17,8 @@ import {
   Tooltip,
   XAxis,
   YAxis,
+  usePlotArea,
+  useYAxisScale,
 } from "recharts"
 import {
   ArrowDown,
@@ -46,6 +49,36 @@ const groups = [
 ] as const
 type Group = (typeof groups)[number][0]
 
+const green = "var(--green)"
+const red = "var(--red)"
+const purple = "var(--purple)"
+const balanceColor = (cash: number) => (cash < 0 ? red : green)
+const zeroBalance = (day: Day) => (day.cash === 0 ? 0 : null)
+
+function BalanceGradients({ id }: { id: string }) {
+  const plot = usePlotArea()
+  const zero = useYAxisScale()?.(0)
+  if (!plot?.height || zero == null) return null
+
+  // Привязываем оба градиента к нулю шкалы, включая отступы и округление делений оси.
+  const split = Math.max(0, Math.min(1, (zero - plot.y) / plot.height))
+  const axis = { x1: 0, x2: 0, y1: plot.y, y2: plot.y + plot.height }
+  return (
+    <defs>
+      <linearGradient id={id + "-line"} gradientUnits="userSpaceOnUse" {...axis}>
+        <stop offset={split} stopColor={green} />
+        <stop offset={split} stopColor={red} />
+      </linearGradient>
+      <linearGradient id={id} gradientUnits="userSpaceOnUse" {...axis}>
+        <stop offset={0} stopColor={green} stopOpacity={0.26} />
+        <stop offset={split} stopColor={green} stopOpacity={0.012} />
+        <stop offset={split} stopColor={red} stopOpacity={0.012} />
+        <stop offset={1} stopColor={red} stopOpacity={0.26} />
+      </linearGradient>
+    </defs>
+  )
+}
+
 export function ForecastGraph({
   rows,
   calendar = false,
@@ -58,10 +91,11 @@ export function ForecastGraph({
   const [credit, setCredit] = useState(false)
   const [group, setGroup] = useState<Group>(calendar || rows.length < 45 ? "day" : "week")
   const data = useMemo(() => groupDays(rows, group), [rows, group])
-  const color = credit ? "var(--purple)" : "var(--primary)"
-  const key = credit ? "credit" : "cash"
-  const id = "gradient" + useId().replaceAll(":", "")
+  const key = credit ? "creditDebt" : "cash"
+  const id = "gradient" + useId().replaceAll(":", "") + group + key
+  const mixed = !credit && data.some((d) => d.cash < 0) && data.some((d) => d.cash >= 0)
   const last = data.at(-1)!
+  const stroke = credit ? purple : mixed ? "url(#" + id + "-line)" : balanceColor(last.cash)
   const reduce = useReducedMotion()
   const crossYear = data[0].date.slice(0, 4) !== last.date.slice(0, 4)
   const label = (d: string) => shortDate(d, crossYear)
@@ -98,12 +132,16 @@ export function ForecastGraph({
           >
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <AreaChart data={data} margin={{ top: 12, right: 14, left: 0, bottom: 3 }}>
-                <defs>
-                  <linearGradient id={id + group + key} x1="0" x2="0" y1="0" y2="1">
-                    <stop offset="0%" stopColor={color} stopOpacity={0.26} />
-                    <stop offset="100%" stopColor={color} stopOpacity={0.012} />
-                  </linearGradient>
-                </defs>
+                {credit ? (
+                  <defs>
+                    <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0%" stopColor={purple} stopOpacity={0.26} />
+                      <stop offset="100%" stopColor={purple} stopOpacity={0.012} />
+                    </linearGradient>
+                  </defs>
+                ) : (
+                  <BalanceGradients id={id} />
+                )}
                 <CartesianGrid {...grid} />
                 <XAxis
                   dataKey="date"
@@ -124,9 +162,9 @@ export function ForecastGraph({
                   tickFormatter={axisMoney}
                   tickCount={6}
                 />
-                <ReferenceLine y={0} stroke="var(--border)" />
+                <ReferenceLine y={0} stroke="var(--border)" zIndex={0} />
                 <Tooltip
-                  cursor={{ stroke: color, strokeDasharray: "4 4" }}
+                  cursor={{ stroke, strokeDasharray: "4 4" }}
                   isAnimationActive={false}
                   content={({ active, payload }) => {
                     const d = payload?.[0]?.payload as Day | undefined
@@ -135,7 +173,7 @@ export function ForecastGraph({
                         <small>{shortDate(d.date, true)}</small>
                         <strong>
                           {credit
-                            ? (d.credit > 0 ? "Переплата " : "Долг ") + rub(Math.abs(d.credit))
+                            ? (d.creditDebt < 0 ? "Остаток " : "Долг ") + rub(Math.abs(d.creditDebt))
                             : rub(d.cash)}
                         </strong>
                       </div>
@@ -145,18 +183,41 @@ export function ForecastGraph({
                 <Area
                   type="monotone"
                   dataKey={key}
-                  stroke={color}
+                  stroke={stroke}
                   strokeWidth={3}
-                  fill={"url(#" + id + group + key + ")"}
-                  activeDot={{ r: 5, stroke: "var(--card)", strokeWidth: 2 }}
+                  fill={"url(#" + id + ")"}
+                  activeDot={({ cx, cy, payload }) => (
+                    <Dot
+                      cx={cx}
+                      cy={cy}
+                      r={5}
+                      fill={credit ? purple : balanceColor(payload.cash)}
+                      stroke="var(--card)"
+                      strokeWidth={2}
+                    />
+                  )}
                   dot={false}
                   isAnimationActive={false}
                 />
+                {/* Закрашиваем нулевые участки целиком, иначе градиент делит линию пополам. */}
+                {mixed && data.some((d) => d.cash === 0) && (
+                  <Area
+                    dataKey={zeroBalance}
+                    fill="none"
+                    stroke={green}
+                    strokeWidth={3}
+                    strokeLinecap="round"
+                    dot={false}
+                    activeDot={false}
+                    tooltipType="none"
+                    isAnimationActive={false}
+                  />
+                )}
                 <ReferenceDot
                   x={last.date}
                   y={last[key]}
                   r={5}
-                  fill={color}
+                  fill={credit ? purple : balanceColor(last.cash)}
                   stroke="var(--card)"
                   strokeWidth={2}
                 />
@@ -168,7 +229,7 @@ export function ForecastGraph({
       {children && (
         <div className="graph-footer-stack">
           <div className="graph-footer" style={{ visibility: credit ? "visible" : "hidden" }}>
-            <span>Ниже нуля — долг, выше — переплата</span>
+            <span>Выше нуля — долг, ниже — остаток</span>
           </div>
           <div className="graph-footer" style={{ visibility: credit ? "hidden" : "visible" }}>
             {children}
