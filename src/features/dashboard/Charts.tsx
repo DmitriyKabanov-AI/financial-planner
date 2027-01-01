@@ -113,7 +113,7 @@ export function ForecastGraph({
   children?: React.ReactNode
 }) {
   const [credit, setCredit] = useState(false)
-  const [group, setGroup] = useState<Group>(calendar || rows.length < 45 ? "day" : "week")
+  const [group, setGroup] = useState<Group>("day")
   const creditStart = usePlan((s) => s.plan.creditStart)
   const debt = useMemo(() => (credit ? debtChart(rows, creditStart) : null), [credit, rows, creditStart])
   const data = useMemo(() => groupDays(debt?.days ?? rows, group), [debt, rows, group])
